@@ -1,4 +1,4 @@
-# Recuperación de frames de video a partir de bocetos
+# beyond-category-matching
 
 Código de la tesis *Beyond Category Matching: Sketch-Based Video Frame Retrieval*. La tarea principal es encontrar el objeto que dibujó una persona y ordenar los frames por la pose del objeto. El índice agrupa los patches de cada video y puntúa cada frame con los centroides de los grupos que aparecen en él. La evaluación compara ese orden con el de la fuerza bruta sobre patches y el del CLS por frame.
 
