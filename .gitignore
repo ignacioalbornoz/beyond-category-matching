@@ -1,5 +1,12 @@
 __pycache__/
 *.py[cod]
 .venv/
-datos/
+# datos/ guarda también las entradas locales de cada usuario, que no se publican; solo se publican los datos de la tesis
+# (bocetos y listas, CC BY-NC 4.0, ver datos/LICENCIA.txt).
+datos/*
+!datos/bocetos/
+!datos/listas/
+!datos/LEEME.md
+!datos/LICENCIA.txt
+!datos/SHA256SUMS
 salidas/
