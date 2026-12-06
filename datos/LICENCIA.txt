@@ -1,5 +1,0 @@
-Los bocetos de bocetos/ y las listas de listas/ se distribuyen con la licencia Creative Commons
-Atribución-NoComercial 4.0 Internacional (CC BY-NC 4.0): https://creativecommons.org/licenses/by-nc/4.0/legalcode.es
-Atribución: Ignacio Albornoz, «Beyond Category Matching: Sketch-Based Video Frame Retrieval», tesis, Universidad de Chile, 2026.
-El código del repositorio tiene su propia licencia (MIT). Los videos y anotaciones de ImageNet-VidVRD, las imágenes de Sketchy,
-los videos de BBC y el checkpoint de skDINO no están aquí y se rigen por las condiciones de sus dueños.

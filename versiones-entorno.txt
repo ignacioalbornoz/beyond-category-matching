@@ -1,4 +1,4 @@
-# Restricciones observadas en el entorno Linux de referencia, Python 3.10.12.
+# Constraints observed in the reference Linux environment, Python 3.10.12.
 certifi==2025.11.12
 charset-normalizer==3.4.4
 filelock==3.20.0

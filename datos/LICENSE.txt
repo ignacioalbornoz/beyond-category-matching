@@ -1,0 +1,5 @@
+The sketches in bocetos/ and the lists in listas/ are distributed under the Creative Commons
+Attribution-NonCommercial 4.0 International license (CC BY-NC 4.0): https://creativecommons.org/licenses/by-nc/4.0/legalcode.en
+Attribution: Ignacio Albornoz, “Beyond Category Matching: Sketch-Based Video Frame Retrieval”, thesis, Universidad de Chile, 2026.
+The code of the repository has its own license (MIT). The ImageNet-VidVRD videos and annotations, the Sketchy images,
+the BBC videos and the skDINO checkpoint are not here and are governed by the terms of their owners.
