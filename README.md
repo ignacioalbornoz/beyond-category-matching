@@ -1,10 +1,66 @@
-# beyond-category-matching
+# Beyond Category Matching: Sketch-Based Video Frame Retrieval
 
-Código de la tesis *Beyond Category Matching: Sketch-Based Video Frame Retrieval*. La tarea principal es encontrar el objeto que dibujó una persona y ordenar los frames por la pose del objeto. El índice agrupa los patches de cada video y puntúa cada frame con los centroides de los grupos que aparecen en él. La evaluación compara ese orden con el de la fuerza bruta sobre patches y el del CLS por frame.
+Code for the thesis *Beyond Category Matching: Sketch-Based Video Frame Retrieval* (Universidad de Chile, 2026). The thesis retrieves video frames from a sketch without training any model, using the frozen sketch-photo encoder skDINO. The main task is to find the drawn object and rank its frames by the drawn pose, not only to find frames of its category.
 
-## Probar el cálculo desde un clon limpio
+<p align="center">
+  <img src="assets/teaser.gif" width="100%" alt="Query sketch of a watercraft by a human drawer, the matching region of max over clusters in each frame, and the top five frames of CLS per frame and of max over clusters, L">
+</p>
 
-Se usó Python 3.10.12 en Linux. Desde la raíz del repositorio se puede comprobar el cálculo en CPU con vectores generados en memoria.
+<p align="center"><sub>One query of the main task: a watercraft sketch by a human drawer, searched with frozen skDINO-WS in G<sub>R</sub>, the 16,702 frames sampled from the single video of ImageNet-VidVRD. For max over clusters with the length rule, the highlighted region of each frame is the cluster of patches that gives the frame its score. CLS per frame returns the drawn object in the same or a similar pose in four of its top five frames; max over clusters (seed 0) returns five frames of another object of the same class, tied for first place. The marks come from the ground truth. After an initial draw showed no class-only matches, the selection rule was revised. This query was sampled with seed 0 from the 26 of 130 eligible queries for which at least one method returned both marks in the top five under every tie-break. All 26 qualified through CLS per frame alone. The results below cover the full evaluation set.</sub></p>
+
+<p align="center">
+  <a href="material_complementario.pdf"><img src="https://img.shields.io/badge/Supplementary_material-PDF-B31B1B" alt="Supplementary material (PDF)"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Code-MIT-0072B2" alt="Code license: MIT"></a>
+  <!-- <a href="THESIS.pdf"><img src="https://img.shields.io/badge/Thesis-PDF-B31B1B" alt="Thesis (PDF)"></a> -->
+</p>
+
+## Overview
+
+The thesis compares three ways to score each frame against a sketch: against all its patches (brute force), against its global vector (CLS per frame), and against the centroids of a per-video k-means index (max over clusters). The index is built once per video: the frozen skDINO-WS encoder gives one vector per patch, spherical k-means groups all the patches of the video into *K* clusters, with *K* set by a rule, and the index keeps the *K* centroids and the cluster of each patch. At query time the sketch is compared only with the *K* centroids, and the score of each frame comes from those *K* similarities and the cluster of each patch. The length rule (L) chooses *K* from the number of patches; the fidelity rule (B80) uses a bank of calibration sketches and the threshold 0.80. Coarse-to-fine recomputes the exact score on the patches of the candidate clusters.
+
+<p align="center">
+  <img src="assets/pipeline.png" width="100%" alt="Indexing once per video and query with max over clusters">
+</p>
+
+<p align="center"><sub>Method with max over clusters. Top: indexing, once per video before the evaluated queries; the B80 rule also uses a fixed bank of calibration sketches. Bottom: the query; the sketch is compared only with the <i>K</i> centroids. The optional threshold is applied to the score and turns it into a presence decision.</sub></p>
+
+## Main results
+
+ImageNet-VidVRD, gallery G<sub>R</sub>: the 1,000 videos traversed as a single video of 72.9 minutes, with 16,702 saved frames. Frozen skDINO-WS, length rule (L) for the index, training and test together, seed 0. The main task uses 140 sketches by human drawers of 135 objects; category search, a secondary task, uses 190 Sketchy sketches. No method wins on every measure.
+
+| Method | Object AP | Object Hit@10 | Pose concordance | Category mAP, Sketchy | Search (ms) | Search memory (MiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Brute force | 0.338 | **0.648** | 0.811 | 0.439 | 29.67 | 16,049.7 |
+| CLS per frame | 0.329 | 0.626 | 0.753 | 0.406 | **1.57** | **49.1** |
+| Max over clusters, L | **0.375** | 0.470 | 0.694 | **0.461** | 1.66 | 246.7 |
+| Coarse-to-fine, L | 0.321 | **0.648** | **0.815** | 0.402 | 6.15 | 16,339.8 |
+
+<sub>Object AP, object Hit@10 and pose concordance: finding the drawn object and ranking its frames by the drawn pose, with the sketches by human drawers. AP is computed over time, on units, with ties counted as a block; Hit@10 is the probability of at least one relevant frame among the first ten saved frames; pose concordance is measured over time within the object. Category mAP: category search with Sketchy sketches. Pose concordance is defined for 100 of the 140 sketches (98 objects, 25 classes). Search time is measured from the query vector on the GPU to the full ranking on a TITAN RTX, one query at a time. The reported time is the median across 21 sketches drawn by people, each timed five times and summarized by its median. Search memory: the search state each method keeps on the GPU, without the model (326.9 MiB in all). The cost measurement is exploratory and was made after opening the test split. The thesis compares six methods under the length rule. Bold marks the best observed value in each column among the four methods shown, including ties. The comparisons below use differences computed before rounding.</sub>
+
+- **Object AP.** Max over clusters has 0.036 higher object AP than brute force (95% paired class-bootstrap interval [0.011; 0.062]); all five pairwise intervals for max over clusters minus each alternative lie above zero. The identity labels come from a single annotator, the author. With B80 the interval against brute force includes zero, and with a single index for the whole gallery the AP is lower. The interval against brute force includes zero when ties in the index are broken at random. It excludes zero when frames within one second of the reference frame are removed from its source video.
+- **Object Hit@10.** Brute force, tied with coarse-to-fine, obtains 0.178 more than max over clusters, [0.104; 0.259], and is not distinguishable from CLS per frame. A higher object AP does not imply more hits among the first frames. The brute-force advantage over max over clusters has an interval that includes zero when frames within one second of the reference frame are removed from its source video. In the original gallery, random tie-breaking in the index leaves its mean Hit@10 unchanged at the reported precision.
+- **Pose concordance.** Coarse-to-fine obtains 0.121 more than max over clusters, [0.067; 0.181], and is not distinguishable from brute force (0.004, [−0.009; 0.014]). The pose labels come from a single annotator; the loss of max over clusters is compatible with the ties between frames of the same cluster.
+- **Category search with Sketchy sketches.** Max over clusters obtains 0.022 more than brute force, [0.011; 0.034]; all five pairwise intervals for max over clusters minus each alternative lie above zero. 117 of the 190 sketches belong to the training split of skDINO-WS; in the 5 absent classes the difference from brute force across both evaluation splits is 0.011, and −0.007 on the test split alone.
+- **Cost.** CLS per frame uses the least search memory (49.1 MiB) and takes 28.1 ms end to end, from the sketch PNG to the ranking. Max over clusters with the length rule retains 246.7 MiB and takes 28.1 ms; brute force retains 15.67 GiB and takes 56.8 ms. With one TITAN RTX and 72.9 minutes of video, brute force still fits in GPU memory.
+
+The full evaluation, the other configurations of the index and the scale experiments are in the thesis and in the [supplementary material](material_complementario.pdf).
+
+## Citation
+
+```bibtex
+@mastersthesis{albornoz2026beyond,
+  author  = {Albornoz Alfaro, Ignacio},
+  title   = {Beyond Category Matching: Sketch-Based Video Frame Retrieval},
+  school  = {Universidad de Chile},
+  address = {Santiago, Chile},
+  type    = {Master's thesis},
+  year    = {2026}
+}
+```
+
+## Test the computation from a clean clone
+
+Python 3.10.12 on Linux was used. From the root of the repository, the computation can be checked on the CPU with vectors generated in memory.
 
 ```sh
 python3.10 -m venv .venv
@@ -15,18 +71,18 @@ python -m unittest discover -s metricas -p 'test_metrics.py'
 OMP_NUM_THREADS=1 python recuperacion/comprobar.py
 ```
 
-Para usar solo los evaluadores basta con instalar `requirements.txt`. El ejemplo numérico comprueba el muestreo, las reglas de selección del número de clusters, la fuerza bruta y el reranking. Usar la GPU requiere la distribución de PyTorch correspondiente a la plataforma. Los tiempos publicados corresponden a una TITAN RTX.
+To use only the evaluators, installing `requirements.txt` is enough. The numerical example checks the sampling, the rules that select the number of clusters, brute force and the reranking. Using the GPU requires the PyTorch distribution for the platform. The published times correspond to a TITAN RTX.
 
-## Puntuar un video
+## Score a video
 
-El punto de entrada recibe un NPZ con los frames **guardados de un solo video**, en orden. Las matrices son tokens con norma L2 unitaria, de tipo float16 o float32. Para replicar el banco se usan los tokens archivados de skDINO-WS y el mismo orden de consultas.
+The entry point receives an NPZ with the **saved frames of a single video**, in order. The matrices are tokens with unit L2 norm, of type float16 or float32. To replicate the bank, use the archived skDINO-WS tokens and the same order of queries.
 
-| Clave | Forma | Contenido |
+| Key | Shape | Content |
 |---|---|---|
-| `cls` | frames × dimensión | Un vector global por frame |
-| `patches` | frames × patches × dimensión | Patches en el orden espacial del encoder |
-| `consultas` | bocetos × dimensión | Un vector por boceto |
-| `banco` | bocetos de calibración × dimensión | Banco prefijado para la regla por fidelidad |
+| `cls` | frames × dimension | One global vector per frame |
+| `patches` | frames × patches × dimension | Patches in the spatial order of the encoder |
+| `consultas` | sketches × dimension | One vector per sketch |
+| `banco` | calibration sketches × dimension | Predefined bank for the fidelity rule |
 
 ```sh
 mkdir -p salidas
@@ -34,11 +90,11 @@ python recuperacion/puntuar.py tokens_video.npz salidas/largo.npz --regla largo
 python recuperacion/puntuar.py tokens_con_banco.npz salidas/fidelidad.npz --regla fidelidad
 ```
 
-Cada salida contiene el valor de K y cuatro matrices de puntajes para los mismos frames y bocetos. La regla por largo elige K a partir del número de patches. La regla por fidelidad usa el banco de calibración y el umbral 0,80. En la extracción de la tesis, los candidatos provienen de una grilla de 5 fps, conservan su proporción y se usa el lado corto de 224 píxeles. La función `regla` de `recuperacion/muestreo.py` aplica el umbral de coseno 0,95 y el plazo de 0,5 s sobre los CLS renormalizados. El módulo `reranking.py` reordena el prefijo del CLS con la segunda matriz de puntajes que se le entrega.
+Each output contains the value of K and four score matrices for the same frames and sketches. The length rule chooses K from the number of patches. The fidelity rule uses the calibration bank and the threshold 0.80. In the extraction of the thesis, the candidates come from a 5 fps grid, keep their aspect ratio and use a short side of 224 pixels. The function `regla` of `recuperacion/muestreo.py` applies the cosine threshold 0.95 and the 0.5 s time limit on the renormalized CLS vectors. The module `reranking.py` reorders the CLS prefix with the second score matrix it is given.
 
-### Extraer desde imágenes propias
+### Extract from your own images
 
-Con `requirements-extraccion.txt`, el módulo `dinov3_model.py` del laboratorio y el checkpoint WS indicado en las fuentes, se puede partir de imágenes. Preparar un JSON con las rutas en orden, relativas al JSON, y la posición temporal de cada candidato de la grilla de 5 fps. Todas las imágenes de un video deben tener la misma geometría. El ejemplo usa un candidato y un boceto cuadrado. Se puede agregar una lista `banco` con las consultas prefijadas de calibración.
+With `requirements-extraccion.txt`, the laboratory's `dinov3_model.py` module and the WS checkpoint listed in the sources, you can start from images. Prepare a JSON with the paths in order, relative to the JSON, and the time position of each candidate of the 5 fps grid. All the images of a video must have the same geometry. The example uses one candidate and a square sketch. A `banco` list with the predefined calibration queries can be added.
 
 ```json
 {"frames": [{"segundo": 0.0, "archivo": "fotograma.png"}], "bocetos": ["consulta.png"]}
@@ -49,11 +105,11 @@ python recuperacion/extraer.py ejemplo.json salidas/tokens.npz --modelo recursos
 python recuperacion/puntuar.py salidas/tokens.npz salidas/resultado.npz
 ```
 
-La extracción conserva las posiciones de los frames seleccionados. Para CUDA, fijar `CUBLAS_WORKSPACE_CONFIG=:4096:8` antes de iniciar el intérprete. Esta interfaz recibe imágenes ya decodificadas. La reproducción de un contenedor de video requiere también reproducir la grilla y la decodificación originales.
+The extraction keeps the positions of the selected frames. For CUDA, set `CUBLAS_WORKSPACE_CONFIG=:4096:8` before starting the interpreter. This interface receives images that are already decoded. Reproducing a video container also requires reproducing the original grid and decoding.
 
-## Reproducir las medidas con el banco autorizado
+## Reproduce the measures with the authorized bank
 
-`TESIS_DATOS` apunta al directorio que contiene `vidvrd_anotado/` y `external/vidvrd/vidvrd-dataset/{train,test}/`. Se necesitan las anotaciones oficiales de trayectorias, `clips_anotados.json`, las etiquetas privadas de identidad y pose y los archivos de la corrida. El módulo `evaluacion/p123_etiquetas.py` especifica los nombres relativos y las huellas del banco. Para la fila de la regla por largo, el subdirectorio de corrida contiene `meta.json`, `puntajes_G_R.npz` y el `p123_G_R.json` publicado. Se debe usar el intérprete sin optimización para conservar los controles con `assert`.
+`TESIS_DATOS` points to the directory that contains `vidvrd_anotado/` and `external/vidvrd/vidvrd-dataset/{train,test}/`. The official trajectory annotations, `clips_anotados.json`, the original identity and pose annotation files and the run files are needed. The module `evaluacion/p123_etiquetas.py` specifies the relative names and the fingerprints of the bank. For the row of the length rule, the run subdirectory contains `meta.json`, `puntajes_G_R.npz` and the published `p123_G_R.json`. The interpreter must be used without optimization to keep the `assert` checks.
 
 ```sh
 export TESIS_DATOS="$PWD/datos"
@@ -67,9 +123,9 @@ python evaluacion/contrastar.py salidas/p123.json exact-patch centroid-max \
 python evaluacion/tramo_propio.py --dir "$banco" --regla G_R --salida salidas/tramo.json
 ```
 
-La primera salida contiene métricas por partición, sensibilidad, medida, método y clase. Permite evaluar matrices de otros métodos con la misma galería y las mismas consultas mediante `--metodos`. El banco distingue 140 bocetos de dibujantes para el objeto y la pose, y 190 consultas de Sketchy para categoría. Las medidas temporales utilizan rachas y tienen en cuenta las unidades relevantes sin frames guardados. El Hit@10 trata los empates en el corte por su esperanza. El contraste resta en el orden indicado y remuestrea las clases emparejadas.
+The first output contains metrics by split, sensitivity, measure, method and class. It allows evaluating matrices of other methods with the same gallery and the same queries through `--metodos`. The bank distinguishes 140 sketches by drawers for the object and the pose, and 190 Sketchy queries for category. The temporal measures use runs and take into account the relevant units without saved frames. Hit@10 treats ties at the cutoff by their expectation. The contrast subtracts in the order given and resamples the paired classes.
 
-El evaluador de escala usa como control las **filas originales congeladas** de los 140 bocetos. Además de la fila por largo, lee la referencia del reranking SQ8 de la corrida. El archivo regenerado por la versión portable de `tramo_propio.py` registra una huella de programa distinta. Para contrastar la escala se entrega al evaluador el original por su SHA-256.
+The scale evaluator uses as control the **original frozen rows** of the 140 sketches. Besides the length row, it reads the reference of the SQ8 reranking of the run. The file regenerated by the portable version of `tramo_propio.py` records a different program fingerprint. To contrast the scale, the original is given to the evaluator by its SHA-256.
 
 ```sh
 python evaluacion/evaluar_escala_bbc_v2.py --filas-v3 datos/filas_v3.json \
@@ -80,13 +136,13 @@ python evaluacion/evaluar_escala_bbc_v2.py --filas-v3 datos/filas_v3.json \
   --tamanos '+1h,+5h,+20h,+60h' --salida salidas/bbc_prefijos.json
 ```
 
-En escala, un positivo es un frame del video de origen con la caja del objeto dibujado. Se excluyen los frames de ese video sin la caja. Los frames de otros videos, incluidos los de BBC, son negativos por definición de la tarea. La medida de misma pose usa las etiquetas del tramo propio. El ejemplar de `referencia/` conserva los bytes del evaluador BBC congelado. El de `evaluacion/` verifica el módulo de etiquetas portable.
+At scale, a positive is a frame of the source video with the box of the drawn object. Frames of that video without the box are excluded. Frames of other videos, including those of BBC, are negatives by definition of the task. The same-pose measure uses the pose labels for the drawn object in its source segment. The copy in `referencia/` keeps the bytes of the frozen BBC evaluator. The one in `evaluacion/` verifies the portable labels module.
 
-## Comparaciones complementarias
+## Complementary comparisons
 
-- El productor de texto puntúa el nombre de la clase con SigLIP 2 y CLIP, y lo combina con los puntajes del boceto mediante RRF y combinación convexa. Requiere `requirements-texto.txt`, las revisiones de modelos de `texto/insumos.json` y los globales archivados. La comprobación bit a bit del productor usa el paralelismo del entorno de referencia. Forzar a un hilo las bibliotecas BLAS y OpenMP cambió la huella del archivo de puntajes. Con los insumos dispuestos como indica `texto/enc_texto.py`, ejecutar `python texto/enc_texto.py --salida salidas/texto`.
-- `evaluacion/enc_eval.py` y `texto/enc_texto_eval.py` son los conductores de los informes de imagen, video, SBIR y texto. La reproducción íntegra con esos conductores requiere también el árbol histórico de contratos ejecutables X4 v2c y sus registros. Se verifica por huella al leerlo. Para recalcular las medidas desde matrices ya reunidas, usar `p123_regla.py` con el directorio de la corrida y sus métodos, y `contrastar.py`.
-- `confirmatorio/elegir_confirmatorio_v2.py` reconstruye la elegibilidad y el reparto. `confirmatorio/potencia_v3b.py` calcula la proyección del diseño v3 en el banco. Los argumentos posicionales de ambos están en su cabecera. La proyección precede al reparto definitivo por elegibilidad. Los resultados del banco no constituyen observaciones del confirmatorio.
-- `evaluacion/repro_hibrido_puntajes_claude.py` coteja el reranking exacto por bytes. `evaluacion/kappa_claude.py` calcula acuerdo nominal y ponderado a partir de las anotaciones que le entregue el investigador.
+- The text producer scores the class name with SigLIP 2 and CLIP, and combines it with the sketch scores through RRF and convex combination. It requires `requirements-texto.txt`, the model revisions of `texto/insumos.json` and the archived global vectors. The bit-for-bit check of the producer uses the parallelism of the reference environment. Forcing the BLAS and OpenMP libraries to one thread changed the fingerprint of the score file. With the inputs arranged as `texto/enc_texto.py` indicates, run `python texto/enc_texto.py --salida salidas/texto`.
+- `evaluacion/enc_eval.py` and `texto/enc_texto_eval.py` are the drivers of the image, video, SBIR and text reports. Full reproduction with those drivers also requires the historical tree of executable contracts X4 v2c and their records. It is verified by fingerprint when read. To recompute the measures from matrices already gathered, use `p123_regla.py` with the run directory and its methods, and `contrastar.py`.
+- `confirmatorio/elegir_confirmatorio_v2.py` rebuilds the eligibility and the allocation. `confirmatorio/potencia_v3b.py` computes the projection of the v3 design on the bank. The positional arguments of both are in their header. The projection precedes the final allocation by eligibility. The results of the bank are not observations of the confirmatory study.
+- `evaluacion/repro_hibrido_puntajes_claude.py` checks the exact reranking byte by byte. `evaluacion/kappa_claude.py` computes nominal and weighted agreement from the annotations the researcher provides.
 
-Los bocetos y las etiquetas de personas, los frames, las matrices de puntajes y los pesos se obtienen por sus vías de acceso respectivas. Las pruebas sintéticas se pueden ejecutar sin esos materiales. [Fuentes de los modelos y colecciones](FUENTES.md)
+The released sketches and identity and pose labels are available in [the data directory](datos/LEEME.md) under [CC BY-NC 4.0](datos/LICENCIA.txt). The frames, score matrices and model weights have separate access requirements. The synthetic tests can be run without those materials. [Sources of the models and collections](FUENTES.md)
