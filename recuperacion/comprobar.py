@@ -1,4 +1,4 @@
-"""Comprueba las dos reglas de K, el puntaje por frame y el reranking con vectores sintéticos en CPU."""
+"""Checks the two K rules, the per-frame score and the reranking with synthetic vectors on the CPU."""
 from pathlib import Path
 import subprocess
 import sys

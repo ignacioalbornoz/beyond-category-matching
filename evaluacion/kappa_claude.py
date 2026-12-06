@@ -1,15 +1,15 @@
-"""Kappa de Cohen propio para la anotación a ciegas del lector 8 — tesis-revision (Claude). BORRADOR: se fija contra el protocolo de
-tesis-dataset antes del sorteo (categorías, orden, pesos, unidad de remuestreo y exclusiones); no se corre sobre anotaciones hasta entonces.
+"""Own Cohen's kappa for the blind annotation of reader 8 — tesis-revision (Claude). DRAFT: it is fixed against the protocol of
+tesis-dataset before the draw (categories, order, weights, resampling unit and exclusions); it is not run on annotations until then.
 
-Definiciones (estándar):
-- Matriz de confusión O (k × k) entre la etiqueta en uso (filas) y la de la anotadora (columnas), sobre los ítems con las dos definidas.
-- Esperada E = (marginal de filas ⊗ marginal de columnas) / n.
-- Pesos de desacuerdo: nominal w_ij = 1[i ≠ j]; lineal w_ij = |i − j| / (k − 1); cuadrático w_ij = ((i − j) / (k − 1))^2.
-- κ_w = 1 − Σ w·O / Σ w·E (con pesos nominales es el κ de Cohen sin ponderar).
-- IC 95 %: bootstrap percentil sobre ítems (o sobre la unidad que fije el protocolo), B remuestras con numpy default_rng(semilla).
-Uso: python3 -I kappa_claude.py <items.json> <salida.json>
-  items.json: {"categorias": [...en orden...], "unidad": "item"|<campo>, "B": 2000, "semilla": 0,
-               "items": [{"id": ..., "ref": <cat>, "anot": <cat>, <campo de unidad opcional>}]}
+Definitions (standard):
+- Confusion matrix O (k × k) between the label in use (rows) and the annotator's label (columns), over the items with both defined.
+- Expected E = (row marginal ⊗ column marginal) / n.
+- Disagreement weights: nominal w_ij = 1[i ≠ j]; linear w_ij = |i − j| / (k − 1); quadratic w_ij = ((i − j) / (k − 1))^2.
+- κ_w = 1 − Σ w·O / Σ w·E (with nominal weights it is the unweighted Cohen's κ).
+- 95% CI: percentile bootstrap over items (or over the unit the protocol fixes), B resamples with numpy default_rng(semilla).
+Usage: python3 -I kappa_claude.py <items.json> <salida.json>
+  items.json: {"categorias": [...in order...], "unidad": "item"|<field>, "B": 2000, "semilla": 0,
+               "items": [{"id": ..., "ref": <cat>, "anot": <cat>, <optional unit field>}]}
 """
 import hashlib, json, sys
 from pathlib import Path

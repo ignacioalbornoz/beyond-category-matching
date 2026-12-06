@@ -1,39 +1,41 @@
-"""evaluar_escala_bbc_v2.py (tesis-dataset, 27 nov 2026). v2, por las observaciones de Codex (docs/EVALUADOR_ESCALA_BBC_REVISION_CODEX_20261127/,
-DICTAMEN 2653acf3…) a la v1 (3e925ab0…):
- (1) entradas validadas antes de medir: prefijos_bbc.json por huella (9d0c31df…); bbc.npz con video_id, idx, rango_video, consultas
-     y las tres matrices float32 finitas n_bbc × 140; cada video en el orden congelado con su rango; claves (video_id, idx) únicas y en
-     orden de prefijo y frame; videos del prefijo sin frames, informados. Un MANIFIESTO DEL PRODUCTOR (manifiesto_productor.json)
-     identifica por huella bbc.npz y cada union_sq8_<t>.npz y fija las huellas de la secuencia de las 140 consultas, de las claves de
-     G_R y de las claves de BBC de cada tamaño. Cada union_sq8_<t>.npz lleva sus claves (gr_video_id, gr_idx, bbc_video_id, bbc_idx)
-     y sus consultas, y se comprueban contra esas secuencias. Una permutación de un archivo identificado cambia su huella y se rechaza;
- (2) intrusión completa: fracción simple (numerador y denominador) de «BBC sobre el primer positivo» junto con la macro, y contrastes
-     pareados entre los cuatro métodos también para las dos medidas de intrusión, con las mismas remuestras;
- (3) +0 h siempre incluido; control obligatorio contra filas_v3.json; 140 consultas distintas por método y tamaño; soporte de pose
-     132/128/27; valores no finitos rechazados al serializar; el informe separa insumos comprobados al leer de huellas esperadas.
-v1: evaluar_escala_bbc.py (tesis-dataset, 27 nov 2026). Medidas de la escala con distractores reales de BBC, sin anotación nueva.
-Miniprotocolo congelado con sus adendas 1 y 2: docs/MINIPROTOCOLO_ESCALA_BBC_SIN_ANOTACION_DATASET_20261126/ (442e45fb…),
-ADENDA1 (1d528720…), ADENDA2 (20a49ede…); CONFORME de Codex en docs/ESCALA_BBC_SIN_ANOTACION_REVISION_CODEX_20261126/.
+"""evaluar_escala_bbc_v2.py (tesis-dataset, 27 Nov 2026). v2, per Codex's observations (docs/EVALUADOR_ESCALA_BBC_REVISION_CODEX_20261127/,
+DICTAMEN 2653acf3…) on v1 (3e925ab0…):
+ (1) inputs validated before measuring: prefijos_bbc.json by fingerprint (9d0c31df…); bbc.npz with video_id, idx, rango_video, consultas
+     and the three finite float32 matrices n_bbc × 140; each video at its assigned position in the frozen order; (video_id, idx) keys unique and in
+     prefix and frame order; prefix videos without frames, reported. A PRODUCER MANIFEST (manifiesto_productor.json)
+     identifies by fingerprint bbc.npz and each union_sq8_<t>.npz and fixes the fingerprints of the sequence of the 140 queries, of the keys of
+     G_R and of the BBC keys of each size. Each union_sq8_<t>.npz carries its keys (gr_video_id, gr_idx, bbc_video_id, bbc_idx)
+     and its queries, and they are checked against those sequences. A permutation of an identified file changes its fingerprint and is rejected;
+ (2) full intrusion: simple fraction (numerator and denominator) of «BBC above the first positive» together with the macro, and paired
+     contrasts among the four methods also for the two intrusion measures, with the same resamples;
+ (3) +0 h always included; mandatory control against filas_v3.json; 140 distinct queries per method and size; pose support
+     132/128/27; non-finite values rejected when serializing; the report separates inputs checked when read from expected fingerprints.
+v1: evaluar_escala_bbc.py (tesis-dataset, 27 Nov 2026). Scale measures with real BBC distractors, without new annotation.
+Frozen mini-protocol with its addenda 1 and 2: docs/MINIPROTOCOLO_ESCALA_BBC_SIN_ANOTACION_DATASET_20261126/ (442e45fb…),
+ADENDA1 (1d528720…), ADENDA2 (20a49ede…); Codex's CONFORME in docs/ESCALA_BBC_SIN_ANOTACION_REVISION_CODEX_20261126/.
 
-Entradas:
-- G_R (16.702 frames guardados), puntajes publicados de la fila L (puntajes_G_R.npz c1d6a82d…): exact-patch, centroid-max y
-  cls-frame; y hq-SQ8-1000 a +0 h desde prueba.npz (1c41d0ab…), con las mismas claves y el mismo orden.
-- BBC (de tesis-algoritmos), opcional: bbc.npz con video_id, idx, rango_video (posición del video en prefijos_bbc.json) y, por
-  método, una matriz (n_bbc × 140) para exact-patch, centroid-max y cls-frame. hq-SQ8-1000, en cambio, se recompone sobre la unión
-  en cada tamaño (adenda 2, §3): union_sq8_<tamaño>.npz con «gr» (16.702 × 140) y «bbc» (n_bbc del tamaño × 140), en el orden de filas
-  de la adenda 2.
-Medidas por boceto (140 bocetos de dibujantes, columnas 0 a 139), por método y tamaño:
-- objeto: positivo = frame con caja del tid dibujado en su video; excluido = otro frame de ese video; negativo = el resto, incluido
-  BBC. Hit@10 sobre frames guardados sin excluidos (C.hit10, empates); AP por rachas en la cronología completa (C.ap_grupos), cada
-  video de BBC una sola unidad negativa, denominador con todas las rachas relevantes;
-- misma pose: positivo = caja del tid con nivel «misma» (pose_tiempo_v4d); en el video propio, caja con «parecida» u «otra» es
-  negativo y sin caja o sin nivel, excluido; el resto, negativo. Soporte: bocetos con al menos un frame «misma» guardado;
-- intrusión: frames de BBC entre los 10 primeros de la lista bruta (antes de exclusiones), con valor esperado en el empate del
-  corte; y si algún frame de BBC supera estrictamente al mejor positivo guardado del objeto.
-Agregación boceto -> objeto -> clase -> macro; IC percentil por bootstrap de clases (B = 2.000, semilla 0, las mismas remuestras para
-todos los métodos y tamaños): cada valor, el cambio contra +0 h y las diferencias entre métodos. Todo descriptivo.
-Control: a +0 h, el Hit@10 y la AP del objeto de exact-patch, centroid-max y cls-frame tienen que coincidir por boceto con
+Inputs:
+- G_R (16,702 saved frames), published scores of the L row (puntajes_G_R.npz c1d6a82d…): exact-patch, centroid-max and
+  cls-frame; and hq-SQ8-1000 at +0 h from prueba.npz (1c41d0ab…), with the same keys and the same order.
+- BBC (from tesis-algoritmos), optional: bbc.npz with video_id, idx, rango_video (position of the video in prefijos_bbc.json) and, per
+  method, one matrix (n_bbc × 140) for exact-patch, centroid-max and cls-frame. hq-SQ8-1000, instead, is recomposed on the union
+  at each size (addendum 2, §3): union_sq8_<size>.npz with «gr» (16,702 × 140) and «bbc» (n_bbc of the size × 140), in the row order
+  of addendum 2.
+Measures per sketch (140 sketches by drawers, columns 0 to 139), per method and size:
+- object: positive = frame with a box of the drawn tid in its video; excluded = another frame of that video; negative = the rest, including
+  BBC. Hit@10 over saved frames without excluded ones (C.hit10, ties); AP by runs over the full chronology (C.ap_grupos), each
+  BBC video a single negative unit, denominator with all the relevant runs;
+- same pose: positive = box of the tid with level «misma» (pose_tiempo_v4d); in the own video, a box with «parecida» or «otra» is
+  negative and without a box or without a level, excluded; the rest, negative. Support: sketches with at least one saved «misma» frame;
+- intrusion: BBC frames among the first 10 of the raw list (before exclusions), with expected value for the tie at the
+  cutoff; and whether any BBC frame strictly exceeds the best saved positive of the object.
+Aggregation sketch -> object -> class -> macro; percentile CI by class bootstrap (B = 2,000, seed 0, the same resamples for
+all methods and sizes): each value, the change against +0 h and the differences between methods. Everything is descriptive.
+Control: at +0 h, the object Hit@10 and AP of exact-patch, centroid-max and cls-frame must match per sketch with
 filas_v3.json (268a44d0…).
-Uso: python -I evaluar_escala_bbc.py --salida X.json [--bbc bbc.npz --sq8-union-dir DIR --prefijos prefijos_bbc.json] [--tamanos ...]
+Usage: python -I evaluar_escala_bbc_v2.py --salida X.json --filas-v3 filas_v3.json
+For BBC prefixes, also pass --bbc bbc.npz --sq8-union-dir DIR --prefijos prefijos_bbc.json
+--manifiesto manifiesto_productor.json --tamanos +1h,+5h,+20h,+60h.
 """
 import argparse
 import collections
@@ -72,7 +74,7 @@ def sha(p):
 
 
 def unidades(etq, tramo):
-    """Copia literal de p123_regla.py: unidad = racha del mismo valor dentro del clip; -1 excluido."""
+    """Literal copy from p123_regla.py: unit = run of the same value within the clip; -1 excluded."""
     ok = etq >= 0; nueva = np.ones(len(etq), bool)
     nueva[1:] = (tramo[1:] != tramo[:-1]) | (etq[1:] != etq[:-1]) | ~ok[:-1]
     nueva &= ok; u = np.cumsum(nueva) - 1; u[~ok] = -1
@@ -111,10 +113,10 @@ def huella_secuencia(items):
 
 
 def intrusion(sc, es_bbc, k=10):
-    """Frames de BBC esperados entre los k primeros (empate del corte por valor esperado)."""
+    """BBC frames expected among the first k (tie at the cutoff by expected value)."""
     if len(sc) <= k:
         return float(es_bbc.sum())
-    v = np.partition(-sc, k - 1)[k - 1] * -1                      # puntaje del puesto k
+    v = np.partition(-sc, k - 1)[k - 1] * -1                      # score at position k
     arriba = sc > v; empate = sc == v
     resto = k - int(arriba.sum())
     return float(es_bbc[arriba].sum() + resto * es_bbc[empate].sum() / empate.sum())
@@ -208,7 +210,7 @@ def correr(a):
         consultas[n.rsplit("__", 1)[0]].append(j)
     kept = np.zeros(len(vids), bool); kept[g_kept] = True
 
-    # etiquetas por objeto dibujado (no dependen del tamaño ni del método)
+    # labels per drawn object (they do not depend on the size or the method)
     etiquetas = {}
     for d in sorted(datos.dib):
         v0, t0, c = datos.dib[d]
@@ -282,7 +284,7 @@ def correr(a):
                     filas.append(r)
         print(t, "listo", len(filas), flush=True)
 
-    # cobertura: 140 consultas distintas por método y tamaño
+    # coverage: 140 distinct queries per method and size
     for t in tamanos:
         for m in METODOS:
             js = [r["j"] for r in filas if r["tamano"] == t and r["metodo"] == m]
@@ -291,7 +293,7 @@ def correr(a):
     sop_o = {e for e, x in etiquetas.items() if x["con_pose"]}
     sop_c = {x["clase"] for x in etiquetas.values() if x["con_pose"]}
     exigir((len(sop_b), len(sop_o), len(sop_c)) == (132, 128, 27), f"soporte de pose {len(sop_b)}/{len(sop_o)}/{len(sop_c)}, no 132/128/27")
-    # control de +0 h contra filas_v3.json (obligatorio)
+    # +0 h control against filas_v3.json (mandatory)
     ctrl = None
     if a.filas_v3:
         ref = {}
@@ -307,7 +309,7 @@ def correr(a):
         ctrl = {"max_dif_por_boceto": dif, "consultas": 140}
         exigir(dif <= 1e-12, f"control de +0 h falló: {dif}")
 
-    # agregación y bootstrap por clase
+    # aggregation and bootstrap by class
     medidas = ("hit_obj", "ap_obj", "hit_pose", "ap_pose", "intrusion_top10", "bbc_sobre_primer_positivo")
     clases = sorted({r["clase"] for r in filas})
     rng = np.random.default_rng(0); idx = rng.integers(0, len(clases), size=(B, len(clases)))
@@ -347,7 +349,7 @@ def correr(a):
            "soporte_pose": {"bocetos": sum(1 for r in filas if r["tamano"] == tamanos[0] and r["metodo"] == METODOS[0] and r["hit_pose"] is not None),
                             "objetos": len(sop_o), "clases": len(sop_c)},
            "agregado": agg, "filas": filas}
-    texto = json.dumps(sal, ensure_ascii=False, allow_nan=False)   # rechaza NaN e infinitos
+    texto = json.dumps(sal, ensure_ascii=False, allow_nan=False)   # rejects NaN and infinities
     with open(a.salida, "x") as f:
         f.write(texto)
     for t in tamanos:

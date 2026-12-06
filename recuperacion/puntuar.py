@@ -1,4 +1,5 @@
 """Construye un índice para un video y puntúa los frames guardados desde tokens de imagen y de boceto."""
+# Builds an index for a video and scores the saved frames from image and sketch tokens.
 import argparse
 from pathlib import Path
 

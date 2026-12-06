@@ -1,19 +1,19 @@
-"""tramo_propio.py (tesis-dataset, 26 nov 2026). Medidas del confirmatorio v3 recalculadas en el banco (140 bocetos de dibujantes,
-galería G_R, split todo, etiquetas principales), para la potencia del diseño sin anotación nueva (constancia 4cfde3be...).
+"""tramo_propio.py (tesis-dataset, 26 Nov 2026). Measures of the confirmatory study v3 recomputed on the bank (140 sketches by drawers,
+gallery G_R, split todo, main labels), for the power of the design without new annotation (record 4cfde3be...).
 
-Regla v3 de positivos (solo lo que da la anotación original de ImageNet-VidVRD):
-  - en el video del objeto dibujado (v0): frame con caja del tid dibujado (t0) -> positivo; frame sin esa caja -> excluido
-    (igual que la regla «a» del banco para el video con el positivo);
-  - en cualquier otro video: negativo, sin exclusiones. El mismo objeto en otro tid u otro video («mismo», «modelo_otro_color»,
-    «dudoso» del banco) cuenta como negativo para todos los métodos.
-Medidas por boceto, con la misma implementación que p123_regla.py (copias auditadas por huella de p123_etiquetas y p123_comun):
-  hit_tramo  Hit@10 del tramo propio (forma de P1_objeto_hit10, frames guardados, empates como en C.hit10);
-  ap_tramo   AP del tramo propio (forma de P1_objeto_AP: unidades = rachas dentro de cada clip, máximo del puntaje por unidad);
-  hit_banco, ap_banco  las medidas del banco con las etiquetas principales (control: deben dar los valores por clase publicados).
-Descriptivos por objeto: frames guardados del tramo propio, y frames guardados que el banco contaba como positivos en otro tid u
-otro video (pasan a negativos con la regla v3).
+Rule v3 for positives (only what the original ImageNet-VidVRD annotation gives):
+  - in the video of the drawn object (v0): frame with a box of the drawn tid (t0) -> positive; frame without that box -> excluded
+    (same as rule «a» of the bank for the video with the positive);
+  - in any other video: negative, without exclusions, even if the bank labels a track in that video «mismo»,
+    «modelo_otro_color» or «dudoso».
+Measures per sketch, with the same implementation as p123_regla.py (copies of p123_etiquetas and p123_comun audited by fingerprint):
+  hit_tramo  Hit@10 of the own segment (form of P1_objeto_hit10, saved frames, ties as in C.hit10);
+  ap_tramo   AP of the own segment (form of P1_objeto_AP: units = runs within each clip, maximum of the score per unit);
+  hit_banco, ap_banco  the measures of the bank with the main labels (control: they must give the published values per class).
+Descriptive counts per object: saved positives under v3 and saved bank positives that v3 excludes in the source video
+or counts as negative in another video.
 
-Uso: python -I tramo_propio.py --dir rehacer_ws_enm8v5_e1e2_L/semilla0 --regla G_R --salida filas_v3.json
+Usage: python -I tramo_propio.py --dir rehacer_ws_enm8v5_e1e2_L/semilla0 --regla G_R --salida filas_v3.json
 """
 import argparse
 import collections
@@ -46,7 +46,7 @@ def sha(p):
 
 
 def unidades(etq, tramo):
-    """Copia literal de p123_regla.py: unidad = racha del mismo valor dentro del clip; -1 excluido."""
+    """Literal copy from p123_regla.py: unit = run of the same value within the clip; -1 excluded."""
     ok = etq >= 0; nueva = np.ones(len(etq), bool)
     nueva[1:] = (tramo[1:] != tramo[:-1]) | (etq[1:] != etq[:-1]) | ~ok[:-1]
     nueva &= ok; u = np.cumsum(nueva) - 1; u[~ok] = -1
@@ -121,7 +121,7 @@ def main():
         if (di + 1) % 15 == 0:
             print(f"[{di + 1}/135] {time.time() - t0:.0f}s", flush=True)
 
-    # control: las medidas del banco, por boceto -> objeto -> clase, deben dar los valores por clase publicados
+    # control: the measures of the bank, per sketch -> object -> class, must give the published values per class
     pub = json.load(open(Dd / "p123_G_R.json"))["splits"]["todo"]["analisis"]["principal"]
     ctrl = {}
     for clave, k in (("hit_banco", "P1_objeto_hit10"), ("ap_banco", "P1_objeto_AP")):

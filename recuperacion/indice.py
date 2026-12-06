@@ -1,4 +1,4 @@
-"""Índice por video. Los argumentos son tokens normalizados de los frames guardados y de las consultas."""
+"""Per-video index. The arguments are normalized tokens of the saved frames and of the queries."""
 import math
 import numpy as np
 import torch
@@ -7,7 +7,7 @@ import torch.nn.functional as F
 G = (16, 32, 64, 128, 256, 512)
 BLOQUE_FR = 256
 
-def spherical_kmeans(X, k, iters=40, seed=0):   # copia literal de exp8_scores.py / exp2_frame_retrieval.py
+def spherical_kmeans(X, k, iters=40, seed=0):   # literal copy from exp8_scores.py / exp2_frame_retrieval.py
     g = torch.Generator(device=X.device).manual_seed(seed)
     C = X[torch.randperm(X.shape[0], generator=g, device=X.device)[:k]].clone()
     for _ in range(iters):
@@ -29,7 +29,7 @@ def admisibles(P):
 
 
 def k_por_largo(P):
-    """Regla por largo (sec:eleccion-k), con las funciones congeladas de enm7_comun."""
+    """Length rule (sec:eleccion-k), with the frozen functions of enm7_comun."""
     Gv = admisibles(P)
     if not Gv:
         return max(1, P // 16), 'G_v vacía: excepción del §2.2'
@@ -37,23 +37,23 @@ def k_por_largo(P):
 
 
 def indice(Xs, K):
-    """k-means esférico congelado (semilla 0, 40 iteraciones) y la reasignación del adaptador (pasada 42)."""
+    """Frozen spherical k-means (seed 0, 40 iterations) and the reassignment of the adapter (pass 42)."""
     C, _ = spherical_kmeans(Xs, K, seed=0)
     lab = (Xs @ C.T).argmax(1)
     return C, lab
 
 
 def exacto_banco(torch, Pr, Qbt):
-    """Máximo exacto del banco por frame GUARDADO: Pr (n × T × D, float32, GPU), bloques de 256 frames."""
+    """Exact maximum of the bank per SAVED frame: Pr (n × T × D, float32, GPU), blocks of 256 frames."""
     n, T, D = Pr.shape; NB = Qbt.shape[1]
     return torch.cat([(Pr[x:x + BLOQUE_FR].reshape(-1, D) @ Qbt).view(-1, T, NB).amax(1) for x in range(0, n, BLOQUE_FR)])
 
 
 def r_fidelidad(x, y):
-    """v7 §2.5: r*, fidelidad basada en Spearman con valor 0 por CONVENIO cuando solo el máximo sobre clusters es
-    constante (el índice empata todos los frames para ese boceto). x: máximo sobre clusters del banco por frame; y: exacto.
-    Casos: menos de 3 frames o exacto constante → indefinido; solo x constante → 0 por convenio; si no, el Spearman
-    (rangos medios), indefinido si no es finito. Devuelve (valor o None, tipo)."""
+    """v7 §2.5: r*, Spearman-based fidelity with value 0 by CONVENTION when only max over clusters is
+    constant (the index ties all frames for that sketch). x: max over clusters of the bank per frame; y: exact.
+    Cases: fewer than 3 frames or constant exact → undefined; only x constant → 0 by convention; otherwise, Spearman
+    (mid-ranks), undefined if not finite. Returns (value or None, type)."""
     from scipy.stats import spearmanr
     if len(x) < 3 or np.all(y == y[0]):
         return None, 'indefinido'
@@ -64,8 +64,8 @@ def r_fidelidad(x, y):
 
 
 def fidelidad_de(Gb, Eb):
-    """§2.5 desde las matrices frames × banco (numpy float32): F = mediana de los r* válidos si hay al menos ceil(|B|/2);
-    devuelve (F, conteos, r*). Las dos matrices tienen que ser finitas (si no, se detiene)."""
+    """§2.5 from the frames × bank matrices (numpy float32): F = median of the valid r* if there are at least ceil(|B|/2);
+    returns (F, counts, r*). Both matrices must be finite (otherwise, it stops)."""
     if not (np.isfinite(Gb).all() and np.isfinite(Eb).all()):
         raise SystemExit('matrices del banco no finitas: se detiene (EN7V6-4)')
     NB = Eb.shape[1]
@@ -85,7 +85,7 @@ def fidelidad(C, lab, n, T, Qbt, Eb):
 
 
 def busqueda(Gv, i0, F, phi):
-    """§2.4: heurística determinista. F(i) → valor o None. Devuelve (índice, motivo, recorrido)."""
+    """§2.4: deterministic heuristic. F(i) → value or None. Returns (index, reason, path)."""
     rec = []
 
     def f(i):
@@ -113,10 +113,10 @@ def busqueda(Gv, i0, F, phi):
 
 
 def seleccionar(Pr, Qbt, phi):
-    """La función de selección por video (§2.2 a §2.5), completa: entra Pr (frames guardados, n × T × D, GPU) y el banco;
-    sale K, C y lab del K DEVUELTO, con recorrido (K, F, Spearman definidos) y motivo. Caché interna por K del mismo
-    recorrido, vacía al entrar (EN7-v3-2). Es la función de despliegue para cualquier video (incluida la excepción de
-    G_v vacía); el constructor de mapas del estudio no lo es (rechaza P < 4 por F64)."""
+    """The per-video selection function (§2.2 to §2.5), complete: it takes Pr (saved frames, n × T × D, GPU) and the bank;
+    it returns K, C and lab of the RETURNED K, with the path (K, F, defined Spearman values) and the reason. Internal cache by K of the same
+    path, emptied on entry (EN7-v3-2). It is the deployment function for any video (including the exception of an
+    empty G_v); the map builder of the study is not (it rejects P < 4 by F64)."""
     n, T, D = Pr.shape; Xs = Pr.reshape(-1, D); P = Xs.shape[0]
     if n == 0:
         raise SystemExit('video sin frames guardados: se rechaza (§2.2)')
@@ -142,5 +142,5 @@ def seleccionar(Pr, Qbt, phi):
 
 
 def puntuar(C, lab, n, T, Qt):
-    """Máximo sobre clusters: Qt es D × NQ en la GPU; devuelve n × NQ."""
+    """Max over clusters: Qt is D × NQ on the GPU; returns n × NQ."""
     return (C @ Qt)[lab].view(n, T, Qt.shape[1]).amax(1)

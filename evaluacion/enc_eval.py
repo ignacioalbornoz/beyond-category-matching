@@ -1,25 +1,25 @@
-"""enc_eval.py (v6): p123 de 140 y contrastes de la comparación de encoders. tesis-algoritmos, 26 nov 2026.
-v2, por la adenda 1 (8c061df6…): centroid-max publicado como control técnico en cada p123 (A3); control de hardware con cotejo de
-cada macro por medida, análisis y split a tres decimales, soporte por clase y deltas sin redondear (A2); meta330 publicada (A1);
-V3 rotulada como categoría con Sketchy. v3 (dictamen de Codex dc72ddfb…, condiciones 1 a 3): admitir exige una repetición conforme
-de esa misma corrida (huella de puntajes.npz y de control.json, código, 20 primeros videos, bytes iguales y diferencias cero); el
-control WS es obligatorio en cada informe (--control skdino-ws) y precede a los encoders; el cotejo a tres decimales usa
-Decimal(str(valor)) con ROUND_HALF_UP en los dos lados. v4 (adenda 2): admitir exige que control.json sea de una TITAN RTX y
-lleve la huella de la adenda 2. v5 (adenda 3): admite zse-sbir y sake; sake es solo global (sin <e>-fb ni sus contrastes).
-v6 (dictamen de Codex 1883eb7b…, punto 2): para zse-sbir y sake, control.json y repetibilidad.json tienen que llevar exactamente la
-huella de la adenda 3 y la del extractor v5, fijadas aquí; si falta o difiere cualquiera, se rechaza. Las huellas cotejadas quedan
-en el informe.
-Miniprotocolo docs/MINIPROTOCOLO_ENCODERS_ALGORITMOS_20261126/MINIPROTOCOLO.txt (c152ddb8…), secciones 6 a 8. CPU. Reutiliza sin cambios el adaptador auditado de X4 v2c, igual que hq_eval.py: publicada(), correr_p123(),
-diferencias_con_publicada() y C.boot de p123_comun.
+"""enc_eval.py (v6): p123 of 140 and contrasts of the encoder comparison. tesis-algoritmos, 26 Nov 2026.
+v2, per addendum 1 (8c061df6…): centroid-max published as technical control in each p123 (A3); hardware control with a check of
+each macro by measure, analysis and split to three decimals, support by class and unrounded deltas (A2); meta330 published (A1);
+V3 labeled as category with Sketchy. v3 (Codex verdict dc72ddfb…, conditions 1 to 3): admitting requires a conforming repetition
+of that same run (fingerprint of puntajes.npz and of control.json, code, first 20 videos, equal bytes and zero differences); the
+WS control is mandatory in each report (--control skdino-ws) and precedes the encoders; the three-decimal check uses
+Decimal(str(valor)) with ROUND_HALF_UP on both sides. v4 (addendum 2): admitting requires control.json to come from a TITAN RTX and
+to carry the fingerprint of addendum 2. v5 (addendum 3): admits zse-sbir and sake; sake is global only (without <e>-fb or its contrasts).
+v6 (Codex verdict 1883eb7b…, point 2): for zse-sbir and sake, control.json and repetibilidad.json must carry exactly the
+fingerprint of addendum 3 and that of extractor v5, fixed here; if either is missing or differs, it is rejected. The checked fingerprints are kept
+in the report.
+Mini-protocol docs/MINIPROTOCOLO_ENCODERS_ALGORITMOS_20261126/MINIPROTOCOLO.txt (c152ddb8…), sections 6 to 8. CPU. Reuses unchanged the audited adapter of X4 v2c, like hq_eval.py: publicada(), correr_p123(),
+diferencias_con_publicada() and C.boot of p123_comun.
 
-Uso: python -I enc_eval.py --tag T --encoders e1,e2,... [--control skdino-ws]
-  Lee ws/enm8/encoders_20261126/<encoder>/{puntajes.npz, control.json} (copias comprobadas contra control.json).
-  - Control de hardware (si se da --control skdino-ws): |dif| ≤ 1e-3 frente a cls-frame y exact-patch de la semilla 0 publicada y
-    medidas de su p123 iguales a tres decimales a las publicadas. Si falla, se detiene.
-  - p123 con cls-frame y exact-patch publicados (referencia; tienen que repetir la p123 publicada) y <e>-cls, <e>-fb de cada encoder.
-  - Contrastes C.boot (B = 2.000, default_rng(0) dentro de C.boot), descriptivos y sin Holm, en todo, test y train:
-    <e>-cls − cls-frame, <e>-fb − exact-patch, <e>-fb − <e>-cls y vjepa21-l − vjepa2-l (si están los dos), en cada medida.
-  Escribe ws/enm8/encoders_20261126/eval_<T>/informe.json (444). No imprime medidas.
+Usage: python -I enc_eval.py --tag T --encoders e1,e2,... --control skdino-ws
+  Reads ws/enm8/encoders_20261126/<encoder>/{puntajes.npz, control.json} (copies checked against control.json).
+  - Required hardware control (--control skdino-ws): |dif| ≤ 1e-3 against cls-frame and exact-patch of the published seed 0 and
+    measures of its p123 equal to the published ones to three decimals. If it fails, it stops.
+  - p123 with the published cls-frame and exact-patch (reference; they must repeat the published p123) and <e>-cls, <e>-fb of each encoder.
+  - C.boot contrasts (B = 2,000, default_rng(0) inside C.boot), descriptive and without Holm, on all, test and train:
+    <e>-cls − cls-frame, <e>-fb − exact-patch, <e>-fb − <e>-cls and vjepa21-l − vjepa2-l (if both are present), on each measure.
+  Writes ws/enm8/encoders_20261126/eval_<T>/informe.json (444). It does not print measures.
 """
 import argparse, hashlib, importlib.util, io, json, os, sys
 from decimal import Decimal, ROUND_HALF_UP
@@ -37,7 +37,7 @@ META330 = (W8 / 'eval_e1e2_v5' / 'L' / 'entradas' / 'meta330.json',
 ADENDA1 = '8c061df6c5df18f2439b3b70f12e0f514a153097f94af87673ff566ba7791f46'
 ADENDA2 = 'd70199bae55e3a1bb16de234b78413f1f32c5b0e9d302b720755d0b4243c97e9'
 REF = ('cls-frame', 'exact-patch')
-TECNICO = 'centroid-max'                       # A3: control técnico, fuera de la tabla y de los contrastes
+TECNICO = 'centroid-max'                       # A3: technical control, outside the table and the contrasts
 ROTULOS = {'P1_clase_V2': 'categoría con los 140 bocetos de dibujantes', 'P1_clase_V3': 'categoría con las 190 consultas de Sketchy'}
 PRINC = ('P1_objeto_hit10', 'P1_objeto_AP', 'P2', 'AP_misma')
 OTRAS = ('P2_v', 'P3', 'nDCG10_3', 'nDCG10_5', 'P1_clase_V2', 'P1_clase_V3')
@@ -69,7 +69,7 @@ def _cargar(nombre, ruta, h):
 
 
 def x4():
-    """El evaluador de X4 v2c por la huella de su contrato (igual que hq_eval.py)."""
+    """The X4 v2c evaluator, by the fingerprint of its contract (like hq_eval.py)."""
     if _sha(CODX / 'contrato_x4.json') != X4_CONTRATO:
         raise SystemExit('contrato_x4.json distinto del fijado')
     os.environ['X4_CONTRATO_SHA'] = X4_CONTRATO
@@ -85,7 +85,7 @@ def escribir(p, d):
 
 
 def admitir(e, z0):
-    """puntajes.npz de un encoder: huella de control.json, mismas filas que la semilla 0, forma y finitud."""
+    """Check the scores against the hash in control.json, the seed-0 rows, the expected shape and finiteness."""
     import numpy as np
     d = BASE / e
     ctl = json.loads((d / 'control.json').read_bytes())
@@ -128,13 +128,13 @@ def admitir(e, z0):
 
 
 def tres(v):
-    """Tres decimales con la convención del manuscrito: Decimal(str(valor)) y ROUND_HALF_UP."""
+    """Three decimals with the convention of the manuscript: Decimal(str(valor)) and ROUND_HALF_UP."""
     return None if v is None else Decimal(str(v)).quantize(Decimal('0.001'), rounding=ROUND_HALF_UP)
 
 
 def cotejo_p123(res, pub, pares):
-    """A2: cada macro por análisis, medida y split, redondeada a tres decimales con la misma función en los dos lados; soporte
-    (clases con valor definido) igual; deltas sin redondear. pares: [(método en res, método en pub)]."""
+    """A2: each macro by analysis, measure and split, rounded to three decimals with the same function on both sides; support
+    (classes with a defined value) equal; unrounded deltas. pares: [(method in res, method in pub)]."""
     filas, ok = [], True
     for sp, vp in pub['splits'].items():
         for an, va in vp['analisis'].items():
@@ -187,7 +187,7 @@ def main():
     n = len(z0['idx'])
     inf = {'miniprotocolo': list(MINIPROTOCOLO), 'adenda1': ADENDA1, 'encoders': encs, 'codigo_sha256': _sha(__file__), 'B': C.B,
            'rotulos': ROTULOS, 'tecnico': TECNICO, 'controles': {}, 'encoders_admision': {}, 'splits': {}}
-    # control de hardware (§6): obligatorio (--control skdino-ws) y antes de cualquier encoder
+    # hardware control (§6): mandatory (--control skdino-ws) and before any encoder
     if a.control == 'skdino-ws':
         S, info = admitir('skdino-ws', z0)
         dif = {'cls-frame': float(np.abs(S['cls'].astype(np.float64) - z0['cls-frame']).max()),
@@ -209,7 +209,7 @@ def main():
         print('LISTO control', a.tag, json.dumps({k: v for k, v in inf['controles']['hardware'].items() if k != 'cotejo'}, default=str),
               flush=True)
         return
-    # p123 de todos (§7)
+    # p123 of all (§7)
     arrs = {'video_id': np.ascontiguousarray(z0['video_id']), 'idx': np.ascontiguousarray(z0['idx']),
             **{m: np.ascontiguousarray(z0[m]) for m in REF + (TECNICO,)}}
     metodos = list(REF) + [TECNICO]
@@ -225,7 +225,7 @@ def main():
     if not inf['controles']['referencias_repiten_publicada']:
         escribir(out / 'informe.json', inf)
         raise SystemExit('las referencias no repiten la p123 publicada')
-    # contrastes (§8)
+    # contrasts (§8)
     pares = []
     for e in encs:
         pares += [(f'{e}-cls', 'cls-frame')] + ([] if e in SOLO_GLOBAL else [(f'{e}-fb', 'exact-patch'), (f'{e}-fb', f'{e}-cls')])

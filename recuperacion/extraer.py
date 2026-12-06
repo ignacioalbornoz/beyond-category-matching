@@ -1,4 +1,5 @@
 """Extrae tokens skDINO-WS de los candidatos de un video y de sus consultas, manteniendo el orden de entrada."""
+# Extracts skDINO-WS tokens from the candidates of a video and from its queries, keeping the input order.
 import argparse
 import hashlib
 import importlib.util

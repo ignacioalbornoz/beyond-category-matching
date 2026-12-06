@@ -1,8 +1,8 @@
-"""enc_texto_eval.py: p123 de 140 y contrastes de la adenda 4 (texto y fusión). tesis-algoritmos, 27 nov 2026. CPU. Mismo adaptador auditado que enc_eval.py (X4 v2c por la huella de su contrato): publicada(), correr_p123(),
-diferencias_con_publicada() y C.boot. Lee texto.npz y registro.json de enc_texto.py, por la huella del registro.
-- p123 con cls-frame, exact-patch y centroid-max publicados (control técnico; tienen que repetir la publicada) y los 10 métodos.
-- Contrastes de T4 en todo, test y train, en Hit@10 y AP del objeto, P2 y AP_misma (las otras seis medidas se archivan como macros).
-Uso: python -I enc_texto_eval.py --tag T --texto DIR_DE_enc_texto --registro-sha SHA
+"""enc_texto_eval.py: p123 of 140 and contrasts of addendum 4 (text and fusion). tesis-algoritmos, 27 Nov 2026. CPU. Same audited adapter as enc_eval.py (X4 v2c by the fingerprint of its contract): publicada(), correr_p123(),
+diferencias_con_publicada() and C.boot. Reads texto.npz and registro.json from enc_texto.py, by the fingerprint of the record.
+- p123 with the published cls-frame, exact-patch and centroid-max (technical control; they must repeat the published one) and the 10 methods.
+- T4 contrasts on all, test and train, on object Hit@10 and AP, P2 and AP_misma (the other six measures are archived as macros).
+Usage: python -I enc_texto_eval.py --tag T --texto DIR_DE_enc_texto --registro-sha SHA
 """
 import argparse, hashlib, importlib.util, json, math, os, sys
 from pathlib import Path

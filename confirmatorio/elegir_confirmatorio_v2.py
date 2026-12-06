@@ -1,16 +1,16 @@
-"""elegir_confirmatorio_v2.py (tesis-dataset, 26 nov 2026). v2, con las observaciones de Codex al protocolo 0f18b526...:
-(a) el frame del recorte es un FILTRO, no una preferencia: el objeto es elegible solo si tiene un frame guardado con caja no
-    interpolada que no toca el borde; entre esos, el de mayor área y, si hay empate, el idx menor; (b) el sorteo recorre las clases
-    de la más escasa a la más abundante (videos distintos elegibles, empate por nombre), para que las escasas no pierdan plazas por
-    videos que ya tomó otra clase; (c) el rescate de una plaza faltante cuenta solo los candidatos cuyo video sigue libre.
-v1: Elegibles, sorteo y frame del recorte del conjunto confirmatorio v3, N = 120.
-Protocolo: docs/PROTOCOLO_CONFIRMATORIO_V3_DATASET_20261126/PROTOCOLO.txt (§2). No usa puntajes de ningún método: de
-puntajes_G_R.npz solo lee qué frames guarda la regla de muestreo (video_id, idx).
+"""elegir_confirmatorio_v2.py (tesis-dataset, 26 Nov 2026). v2, with Codex's observations on protocol 0f18b526...:
+(a) the crop frame is a FILTER, not a preference: the object is eligible only if it has a saved frame with a non-interpolated box
+    that does not touch the border; among those, the one with the largest area and, if tied, the lowest idx; (b) the draw goes through
+    the classes from the scarcest to the most abundant (distinct eligible videos, tie broken by name), so that scarce classes do not lose
+    slots to videos already taken by another class; (c) the rescue of a missing slot counts only the candidates whose video is still free.
+v1: Eligible objects, draw and crop frame of the confirmatory set v3, N = 120.
+Protocol: docs/PROTOCOLO_CONFIRMATORIO_V3_DATASET_20261126/PROTOCOLO.txt (§2). It uses no method scores: from
+puntajes_G_R.npz it only reads which frames the sampling rule saves (video_id, idx).
 
-Sin --semilla: calcula los elegibles y no sortea. Con --semilla S: sortea los 110 objetos nuevos (el protocolo fija S después del
-CONFORME de Codex) y agrega los 10 de reserva (lizard y whale) del paquete de 155.
+Without --semilla: it computes the eligible objects and does not draw. With --semilla S: it draws the 110 new objects and includes the 10 reserve objects
+(lizard and whale) from the 155-object package. The protocol fixed S = 20261127 before the official draw, which followed review.
 
-Uso: python -I elegir_confirmatorio_v2.py <pares_completos.json> <ranking_v3.json> <manifest_paquete.json>
+Usage: python -I elegir_confirmatorio_v2.py <pares_completos.json> <ranking_v3.json> <manifest_paquete.json>
                           <salida.json> [--semilla S]
 """
 import collections
@@ -33,15 +33,15 @@ SHA = {"pares": "a0acf15c129613be7e790672f456f4dcda1c127d3efc1256a22375c3c46d18e
        "npz": "c1d6a82db5a55ce821bc6d7d20a1c8dd21e2f194c6cbdfd3fa7afd90fd2d7035",
        "clips": "395aad01b7bf98ad681409199beabcf3b0ac3bc0418d941241ec6e96302c1dff"}
 RESERVA = ("lizard", "whale")
-# Reparto planeado de N = 120 (potencia_v3b.json, «repartos», 83d36c43...), con tope en lo libre. El reparto que se usa se rehace
-# con la misma regla y tope en lo ELEGIBLE (videos distintos con objetos elegibles): diseño v3, §2.
+# Planned allocation of N = 120 (potencia_v3b.json, «repartos», 83d36c43...), capped at what is free. The allocation used is rebuilt
+# with the same rule and capped at what is ELIGIBLE (distinct videos with eligible objects): design v3, §2.
 N_NUEVOS = 110
 PLANEADO = {"airplane": 4, "antelope": 5, "bear": 4, "bicycle": 5, "bird": 5, "bus": 4, "car": 5, "cattle": 5, "dog": 5,
            "domestic_cat": 4, "elephant": 4, "fox": 4, "giant_panda": 2, "horse": 4, "lion": 4, "monkey": 4, "motorcycle": 4,
            "person": 5, "rabbit": 4, "sheep": 4, "sofa": 4, "squirrel": 4, "train": 4, "turtle": 4, "watercraft": 5, "zebra": 4}
-SKETCHY = {"car": "car_(sedan)", "domestic_cat": "cat", "cattle": "cow"}   # nombres de clase en ranking_v3.json
-LADO_MIN = 32       # px: lado menor mínimo de la caja en el frame del recorte
-BORDE = 2           # px: una caja a menos de esto del borde «toca el borde»
+SKETCHY = {"car": "car_(sedan)", "domestic_cat": "cat", "cattle": "cow"}   # class names in ranking_v3.json
+LADO_MIN = 32       # px: minimum short side of the box in the crop frame
+BORDE = 2           # px: a box closer than this to the border «touches the border»
 
 
 def sha(p):
@@ -60,7 +60,7 @@ def main():
     assert sum(PLANEADO.values()) == N_NUEVOS
     pares = json.load(open(rp)); rank = json.load(open(rr)); man = json.load(open(rm))
 
-    # libres: objetos de su clase (tabla completa del banco), menos los dibujados y los marcados mismo / otro color / dudoso
+    # free: objects of its class (full table of the bank), minus the drawn ones and those marked same / other color / doubtful
     dib = {(q["dibujado_video_id"], q["dibujado_tid"]) for q in pares}
     cand, excl = collections.defaultdict(set), set()
     for q in pares:
@@ -70,7 +70,7 @@ def main():
     libres = {c: sorted(cand[c] - dib - excl) for c in sorted(cand)}
     assert sum(len(v) for v in libres.values()) == 1740 and set(PLANEADO) | {"red_panda"} == set(libres)
 
-    # frames guardados por la regla (solo video_id e idx) y cajas de la anotación original en esos frames
+    # frames saved by the rule (only video_id and idx) and boxes of the original annotation in those frames
     z = np.load(NPZ)
     guardados = collections.defaultdict(list)
     for v, i in zip(z["video_id"].tolist(), z["idx"].tolist()):
@@ -99,8 +99,8 @@ def main():
         return out
 
     def frame_recorte(fs):
-        """Regla del frame del recorte (filtro): solo cajas no interpoladas que no tocan el borde; entre ellas, la de mayor área;
-        empate, el idx menor. Sin ninguna, el objeto no es elegible."""
+        """Crop frame rule (filter): only non-interpolated boxes that do not touch the border; among them, the one with the largest area;
+        if tied, the lowest idx. With none, the object is not eligible."""
         limpios = [f for f in fs if f["generada"] == 0 and not f["toca_borde"]]
         return min(limpios, key=lambda f: (-f["area"], f["idx"])) if limpios else None
 
@@ -135,8 +135,8 @@ def main():
                             "idx_recorte_paquete": e["idx"]})
     assert len(reserva) == 10 and all(x["n_frames_guardados"] > 0 for x in reserva)
 
-    # reparto con la regla del diseño: lo más parejo posible, tope en los videos distintos elegibles; lo que sobra va a las clases
-    # con más libres (empate por nombre)
+    # allocation with the design rule: as even as possible, capped at the distinct eligible videos; what is left goes to the classes
+    # with more free objects (tie broken by name)
     tope = {c: len({x["video_id"] for x in v}) for c, v in elegibles.items()}
     REPARTO = {c: 0 for c in tope if tope[c] > 0}; resto = N_NUEVOS
     while resto > 0:

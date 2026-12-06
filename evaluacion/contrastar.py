@@ -1,4 +1,5 @@
 """Contraste pareado entre dos métodos del informe p123 en las clases con ambas medidas definidas."""
+# Paired contrast between two methods of the p123 report on the classes with both measures defined.
 import argparse
 import json
 from pathlib import Path

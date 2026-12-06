@@ -1,4 +1,4 @@
-"""Reranking sobre las matrices completas, antes de aplicar exclusiones por consulta."""
+"""Reranking over the full matrices, before applying per-query exclusions."""
 import numpy as np
 
 def densos(x):

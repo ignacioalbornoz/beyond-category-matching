@@ -1,20 +1,20 @@
 """
-Enmienda 2 v6, §3.1 y §4: evaluación en el TIEMPO de una galería de la regla de muestreo (tesis-algoritmos, 5 nov 2026).
-Línea de tiempo = los 2.059 tramos anotados (120.705 frames nativos, clips_anotados.json). Unidades = rachas de frames
-consecutivos del mismo tramo con la misma etiqueta (un excluido corta); puntaje de unidad = máximo de los frames que la
-regla guardó en ella; unidad sin frames guardados = −∞.
-- AP (P1_clase_V2, P1_clase_V3, P1_objeto_AP, AP_misma): solo unidades con frames guardados; se divide por TODAS las
-  unidades relevantes del split (también las que no tienen frames). Hit@10 de P1-objeto: sobre los frames guardados.
-- AUC (P2, P2_v, P3): unidades positivas sin frames = −∞ (al final; empates 1/2); unidades negativas sin frames, fuera.
-- nDCG@10 (nDCG10_5, nDCG10_3): todas las unidades del universo; las que no tienen frames guardados = −∞ (al final);
-  ideal fijo = las 10 mayores ganancias entre TODAS las unidades del universo.
-- P1-clase: relevante = frame con caja de la clase; excluido = frame de un video que lista la clase pero sin su caja
-  (como V2/V3 del protocolo base); sensibilidad 6: también los frames cuyas cajas de la clase son todas de clase mal puesta.
-- En «dudoso_como_mismo» los dudosos son positivos SIN nivel: cuentan en P1-objeto y P3, no en P2.
-Splits: los tramos de train, de test o todos. Medidas del objeto (P1-objeto, P2, P3, orden fino): los objetos (y sus
-bocetos) del split. P1-clase (V2 y V3): todas las consultas, con la galería del split, como en el protocolo base. Cobertura C1/C2 (§4 iii): solo con
-los frames del tid dibujado en v (pose_tiempo_v4d), sin bocetos.
-Uso: python p123_regla.py --dir <muestreo/sello> --regla <nombre> --salida <resultado-nuevo.json>
+Amendment 2 v6, §3.1 and §4: evaluation over TIME of a gallery of the sampling rule (tesis-algoritmos, 5 Nov 2026).
+Timeline = the 2,059 annotated segments (120,705 native frames, clips_anotados.json). Units = runs of consecutive
+frames of the same segment with the same label (an excluded frame cuts the run); unit score = maximum over the frames that the
+rule saved in it; unit without saved frames = −∞.
+- AP (P1_clase_V2, P1_clase_V3, P1_objeto_AP, AP_misma): only units with saved frames; it is divided by ALL the
+  relevant units of the split (also those without frames). Hit@10 of P1-objeto: over the saved frames.
+- AUC (P2, P2_v, P3): positive units without frames = −∞ (at the end; ties 1/2); negative units without frames, left out.
+- nDCG@10 (nDCG10_5, nDCG10_3): all the units of the universe; those without saved frames = −∞ (at the end);
+  fixed ideal = the 10 largest gains among ALL the units of the universe.
+- P1-clase: relevant = frame with a box of the class; excluded = frame of a video that lists the class but without its box
+  (like V2/V3 of the base protocol); sensitivity 6: also the frames whose boxes of the class are all of a misassigned class.
+- In «dudoso_como_mismo» the doubtful ones are positives WITHOUT a level: they count in P1-objeto and P3, not in P2.
+Splits: the train segments, the test segments or all of them. Object measures (P1-objeto, P2, P3, fine order): the objects (and their
+sketches) of the split. P1-clase (V2 and V3): all the queries, with the gallery of the split, as in the base protocol. Coverage C1/C2 (§4 iii): only with
+the frames of the drawn tid in v (pose_tiempo_v4d), without sketches.
+Usage: python p123_regla.py --dir <muestreo/sello> --regla <nombre> --salida <resultado-nuevo.json>
 """
 import argparse, collections, hashlib, json, sys, time
 from pathlib import Path
@@ -31,7 +31,7 @@ SHA_CLIPS = "395aad01b7bf98ad681409199beabcf3b0ac3bc0418d941241ec6e96302c1dff"
 
 
 def unidades(etq, tramo):
-    """etq entero por frame (−1 excluido). Unidad = racha del mismo valor dentro del tramo. → (u por frame, valor por unidad)"""
+    """Integer etq per frame (−1 excluded). Unit = run of the same value within the segment. → (u per frame, value per unit)"""
     ok = etq >= 0; nueva = np.ones(len(etq), bool)
     nueva[1:] = (tramo[1:] != tramo[:-1]) | (etq[1:] != etq[:-1]) | ~ok[:-1]
     nueva &= ok; u = np.cumsum(nueva) - 1; u[~ok] = -1
@@ -57,7 +57,7 @@ def main():
     vids = np.array(vids); idxs = np.array(idxs); tramo = np.array(tramo); spl = np.array(spl); N = len(vids)
     minutos = {s: sum(c["n_frames"] / c["fps"] for c in clips if s == "todo" or c["split"] == s) / 60 for s in ("train", "test", "todo")}
     gidx = {(v, int(i)): g for g, (v, i) in enumerate(zip(vids, idxs))}
-    # cajas por frame de la línea de tiempo
+    # boxes per frame of the timeline
     cats = [None] * N; mal_c = [None] * N
     for g in range(N):
         bs = datos.cajas(vids[g], int(idxs[g])); cs = collections.defaultdict(list)
@@ -75,7 +75,7 @@ def main():
     def puntaje_u(u, nu, sc):
         s = np.full(nu, -np.inf); uu = u[g_kept]; ok = uu >= 0; np.maximum.at(s, uu[ok], sc[ok]); return s
 
-    # unidades de clase (P1-clase) para principal y sensibilidad 6
+    # class units (P1-clase) for the main analysis and sensitivity 6
     UC = {}
     for c in sorted({c for cs in cats for c in cs}):
         tiene = np.array([c in cs for cs in cats]); lista = np.array([c in listadas[v] for v in vids])
@@ -100,7 +100,7 @@ def main():
     assert set(consultas) == set(dibs)
     for di, d in enumerate(dibs):
         v0, t0_, c = datos.dib[d]
-        # cobertura (solo el tid en v)
+        # coverage (only the tid in v)
         fr = {gidx[(v0, i)]: nv for i, nv in datos.niv[(d, v0, t0_)].items() if (v0, i) in gidx}
         kn = [nv for g, nv in fr.items() if g in kept_set]
         cobertura[d] = {"split": datos.split[d], "C1": bool(kn), "C2": any(x >= 1 for x in kn), "mejor_nivel": max(kn) if kn else -2,
@@ -118,8 +118,8 @@ def main():
             US = {k: split_de_unidades(u, len(val)) for k, (u, val) in U.items()}
             ucl = UC[("mal" if s == "clase_mal_puesta_excluida" else "principal", c)]; ucl_s = split_de_unidades(ucl[0], len(ucl[1]))
             if s in ("principal", "clase_mal_puesta_excluida"):
-                # P1-clase V2 (como V2 del protocolo base, muestreo_eval_v2): TODAS las consultas humanas en cada split, con
-                # la galería del split; no se filtra por el split del objeto dibujado (corrección del 5 nov, hallazgo de Codex)
+                # P1-clase V2 (like V2 of the base protocol, muestreo_eval_v2): ALL the human queries in each split, with
+                # the gallery of the split; it is not filtered by the split of the drawn object (correction of 5 Nov, finding by Codex)
                 for sp in ("train", "test", "todo"):
                     selc = (ucl_s == sp) if sp != "todo" else np.ones(len(ucl_s), bool); nr = int(((ucl[1] == 1) & selc).sum())
                     for m in metodos:
@@ -154,7 +154,7 @@ def main():
                             filas[sp][s][m][k].append({"objeto": d, "clase": c, "m": {k: v}})
         if (di + 1) % 15 == 0:
             print(f"[{di + 1}/{len(dibs)}] {time.time() - t0:.0f}s", flush=True)
-    # V3 (Sketchy): por clase, principal y sensibilidad 6
+    # V3 (Sketchy): by class, main analysis and sensitivity 6
     for j, cs in enumerate(q["sketchy_clase"]):
         cv = SK2VID.get(cs, cs)
         for s, key in (("principal", "principal"), ("clase_mal_puesta_excluida", "mal")):
