@@ -1,7 +1,7 @@
 # Sketches by human drawers and identity and pose lists
 
 Original data of the thesis “Beyond Category Matching: Sketch-Based Video Frame Retrieval” (Universidad de Chile, 2026).
-License CC BY-NC 4.0 (see `LICENSE.txt`).
+License CC BY-NC 4.0 (see `LICENSE.txt`). All drawers authorized the publication of their sketches under this license.
 
 ## bocetos/
 
