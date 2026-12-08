@@ -7,7 +7,7 @@ License CC BY-NC 4.0 (see `LICENSE.txt`). All drawers authorized the publication
 
 387 PNG sketches drawn by people looking at the crop of an object in a video frame, in the thesis app.
 Each drawer has an anonymous code (`D01`, `D02`, …), the same in all collections; the codes `D01` to `D11`
-are those of the manuscript. No names, initials, dates, times, strokes or descriptions are included. The PNG files were rewritten
+are the drawers D1 to D11 of the manuscript (`D01` is D1, `D02` is D2, and so on), and the codes from `D12` on do not appear in it. No names, initials, dates, times, strokes or descriptions are included. The PNG files were rewritten
 without auxiliary metadata chunks (the pixels do not change). The reference crops are not included.
 
 | collection | sketches | classes | drawers | source of the crop |
