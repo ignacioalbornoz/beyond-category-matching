@@ -18,7 +18,7 @@ Usage: python -I enc_eval.py --tag T --encoders e1,e2,... --control skdino-ws
     measures of its p123 equal to the published ones to three decimals. If it fails, it stops.
   - p123 with the published cls-frame and exact-patch (reference; they must repeat the published p123) and <e>-cls, <e>-fb of each encoder.
   - C.boot contrasts (B = 2,000, default_rng(0) inside C.boot), descriptive and without Holm, on all, test and train:
-    <e>-cls − cls-frame, <e>-fb − exact-patch, <e>-fb − <e>-cls and vjepa21-l − vjepa2-l (if both are present), on each measure.
+    <e>-cls − cls-frame, <e>-fb − exact-patch and <e>-fb − <e>-cls, on each measure.
   Writes ws/enm8/encoders_20261126/eval_<T>/informe.json (444). It does not print measures.
 """
 import argparse, hashlib, importlib.util, io, json, os, sys
@@ -43,7 +43,7 @@ PRINC = ('P1_objeto_hit10', 'P1_objeto_AP', 'P2', 'AP_misma')
 OTRAS = ('P2_v', 'P3', 'nDCG10_3', 'nDCG10_5', 'P1_clase_V2', 'P1_clase_V3')
 SPLITS = ('todo', 'test', 'train')
 TOL_HW = 1e-3
-ENCODERS = ('skdino-ws', 'dinov3-b16', 'siglip2-so', 'clip-l14', 'vjepa21-l', 'vjepa2-l', 'zse-sbir', 'sake')
+ENCODERS = ('skdino-ws', 'dinov3-b16', 'siglip2-so', 'clip-l14', 'zse-sbir', 'sake')
 SOLO_GLOBAL = ('sake',)
 ADENDA3 = '83260c3fe6c6cc0c672ed54b656d1bc48d811361ee8a40625bc745e995ce6819'
 EXTRACTOR_V5 = '53443a57e7955c2ccc34de54313a793ed78530afcd9e9f1e981e81299eb9aef1'
@@ -229,8 +229,6 @@ def main():
     pares = []
     for e in encs:
         pares += [(f'{e}-cls', 'cls-frame')] + ([] if e in SOLO_GLOBAL else [(f'{e}-fb', 'exact-patch'), (f'{e}-fb', f'{e}-cls')])
-    if 'vjepa21-l' in encs and 'vjepa2-l' in encs:
-        pares += [('vjepa21-l-cls', 'vjepa2-l-cls'), ('vjepa21-l-fb', 'vjepa2-l-fb')]
     for sp in SPLITS:
         pr = res['splits'][sp]['analisis']['principal']
         inf['splits'][sp] = {
