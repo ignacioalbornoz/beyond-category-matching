@@ -86,8 +86,12 @@ def main():
     cls, patches = codificar(modelo, [base / f["archivo"] for f in frames], "image", a.dispositivo)
     conservados = regla(tiempos, F.normalize(cls.float(), dim=-1).numpy())
     consultas, _ = codificar(modelo, [base / f for f in config["bocetos"]], "sketch", a.dispositivo)
+    ancho, alto = lienzo(base / frames[0]["archivo"], "image").size
+    if (alto // 16) * (ancho // 16) != patches.shape[1]:
+        ap.error("la grilla de patches no corresponde al lienzo de los candidatos")
     out = dict(cls=cls[conservados].numpy(), patches=patches[conservados].numpy(), consultas=consultas.numpy(),
-               posicion_candidata=np.asarray(conservados), segundos=tiempos[conservados])
+               posicion_candidata=np.asarray(conservados), segundos=tiempos[conservados],
+               grilla=np.array([alto // 16, ancho // 16]))
     if "banco" in config:
         banco, _ = codificar(modelo, [base / f for f in config["banco"]], "sketch", a.dispositivo)
         out["banco"] = banco.numpy()
