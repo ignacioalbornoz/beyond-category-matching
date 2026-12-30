@@ -14,7 +14,7 @@ from reranking import hibrido
 
 
 def referencia(pc, cq, w, beta=0.05):
-    """Raw sum and noisy-OR of one frame for one sketch, patch by patch; the regions come from a breadth-first search."""
+    """Raw sum and noisy-OR of one frame for one sketch, patch by patch; the regions come from a depth-first search."""
     crudo = [max(a, 0.0) * max(b, 0.0) for a, b in zip(pc, cq)]
     p = {(i // w, i % w): min((x - beta) / (1 - beta), 1 - 1e-6) for i, x in enumerate(crudo) if x > beta}
     vistos, regiones = set(), []

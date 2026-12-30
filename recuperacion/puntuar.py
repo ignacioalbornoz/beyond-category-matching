@@ -56,9 +56,14 @@ def main():
         rango = torch.empty_like(orden).scatter_(0, orden, torch.arange(len(sim), device=sim.device).unsqueeze(1).expand_as(sim))
         fino = (planos @ consultas).view(n, t, -1)                   # exact, only inside the M best clusters of each sketch
         fino = torch.where((rango[grupos] < M).view(n, t, -1), fino, torch.full_like(fino, -1.0)).amax(1)
-        grilla = tuple(int(x) for x in datos["grilla"]) if "grilla" in datos else None
-        if grilla is not None and (len(grilla) != 2 or grilla[0] * grilla[1] != t):
-            parser.error("grilla: debe dar las filas y las columnas de los patches de cada frame")
+        grilla = None
+        if "grilla" in datos:
+            forma = datos["grilla"]
+            if forma.shape != (2,) or forma.dtype.kind not in "iu" or (forma <= 0).any():
+                parser.error("grilla: se requieren dos enteros positivos (filas, columnas)")
+            grilla = tuple(int(x) for x in forma)
+            if grilla[0] * grilla[1] != t:
+                parser.error("grilla: debe dar las filas y las columnas de los patches de cada frame")
         salidas = {"K": np.array(k), "cls-frame": (cls @ consultas).cpu().numpy(),
                    "exact-patch": exacto.cpu().numpy(), "centroid-max": maximo.cpu().numpy(),
                    "c2f-rank": (maximo.double() + 1e-6 * exacto.double()).cpu().numpy(),
