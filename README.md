@@ -75,7 +75,7 @@ To use only the evaluators, installing `requirements.txt` is enough. The numeric
 
 ## Score a video
 
-The entry point receives an NPZ with the **saved frames of a single video**, in order. The matrices are tokens with unit L2 norm, of type float16 or float32. To replicate the bank, use the archived skDINO-WS tokens and the same order of queries.
+The entry point receives an NPZ with the **saved frames of a single video**, in order. The matrices are tokens with unit L2 norm, of type float16 or float32. For comparison with the archived runs, use the same skDINO-WS tokens, query order and query batches. Scoring only the saved frames can change rounding and reorder nearly tied frames. Use the archived scores to reproduce the reported metrics.
 
 | Key | Shape | Content |
 |---|---|---|
